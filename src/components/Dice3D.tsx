@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 
 interface Dice3DProps {
   values: [number, number];
@@ -10,46 +10,48 @@ interface Dice3DProps {
 const PIP_LAYOUTS: Record<number, [number, number][]> = {
   1: [[50, 50]],
   2: [
-    [25, 25],
-    [75, 75],
+    [26, 26],
+    [74, 74],
   ],
   3: [
-    [25, 25],
+    [26, 26],
     [50, 50],
-    [75, 75],
+    [74, 74],
   ],
   4: [
-    [25, 25],
-    [75, 25],
-    [25, 75],
-    [75, 75],
+    [26, 26],
+    [74, 26],
+    [26, 74],
+    [74, 74],
   ],
   5: [
-    [25, 25],
-    [75, 25],
+    [26, 26],
+    [74, 26],
     [50, 50],
-    [25, 75],
-    [75, 75],
+    [26, 74],
+    [74, 74],
   ],
   6: [
-    [25, 22],
-    [75, 22],
-    [25, 50],
-    [75, 50],
-    [25, 78],
-    [75, 78],
+    [26, 22],
+    [74, 22],
+    [26, 50],
+    [74, 50],
+    [26, 78],
+    [74, 78],
   ],
 };
 
 function DieFace({
   value,
   animClass,
+  rolling,
   isDoubles,
   sizeClass,
   pipSizeClass,
 }: {
   value: number;
   animClass: string;
+  rolling: boolean;
   isDoubles?: boolean;
   sizeClass: string;
   pipSizeClass: string;
@@ -58,43 +60,76 @@ function DieFace({
   const pips = PIP_LAYOUTS[safeVal];
 
   return (
-    <div
-      className={`relative rounded-xl border ${sizeClass} ${animClass} select-none transition-colors ${
-        isDoubles
-          ? 'bg-gradient-to-br from-[#FEF3C7] via-[#F5B942] to-[#C28416] border-[#FDE68A]/90 shadow-[0_6px_18px_rgba(245,185,66,0.38),inset_0_2px_2px_rgba(255,255,255,0.65)]'
-          : 'bg-gradient-to-br from-slate-100 via-slate-200 to-slate-300 border-white/80 shadow-[0_6px_16px_rgba(0,0,0,0.45),inset_0_2px_2px_rgba(255,255,255,0.9)]'
-      }`}
-    >
-      {pips.map(([x, y], i) => (
+    <div className="relative flex flex-col items-center">
+      <div
+        className={`relative rounded-xl border ${sizeClass} ${animClass} select-none transition-colors will-change-transform ${
+          isDoubles && !rolling
+            ? 'bg-gradient-to-br from-[#FEF3C7] via-[#F5B942] to-[#B87A14] border-[#FDE68A]/90 shadow-[0_8px_20px_rgba(245,185,66,0.4),inset_0_2px_3px_rgba(255,255,255,0.7)]'
+            : 'bg-gradient-to-br from-white via-slate-100 to-slate-300 border-white/90 shadow-[0_8px_18px_rgba(0,0,0,0.52),inset_0_2px_3px_rgba(255,255,255,0.95)]'
+        }`}
+        style={{ transformStyle: 'preserve-3d' }}
+      >
+        {/* Subtle bottom rim bevel */}
         <span
-          key={i}
-          className={`absolute rounded-full -translate-x-1/2 -translate-y-1/2 ${pipSizeClass} ${
-            isDoubles ? 'bg-[#0B0E14]' : 'bg-[#0F172A]'
-          } shadow-[inset_0_1px_1px_rgba(0,0,0,0.5)]`}
-          style={{ left: `${x}%`, top: `${y}%` }}
+          className={`pointer-events-none absolute inset-x-0 bottom-0 h-[18%] rounded-b-xl ${
+            isDoubles && !rolling ? 'bg-amber-900/20' : 'bg-slate-500/20'
+          }`}
         />
-      ))}
+        {pips.map(([x, y], i) => (
+          <span
+            key={i}
+            className={`absolute rounded-full -translate-x-1/2 -translate-y-1/2 ${pipSizeClass} ${
+              isDoubles && !rolling ? 'bg-[#0B0E14]' : 'bg-[#0F172A]'
+            } shadow-[inset_0_1px_1.5px_rgba(0,0,0,0.65)]`}
+            style={{ left: `${x}%`, top: `${y}%` }}
+          />
+        ))}
+      </div>
+      {/* Contact floor shadow reacting to throw height */}
+      <span
+        className={`mt-1 h-1.5 w-[76%] rounded-full bg-black/70 blur-[2.5px] ${
+          rolling ? 'animate-dice-shadow' : 'opacity-50'
+        }`}
+      />
     </div>
   );
 }
 
 export const Dice3D: React.FC<Dice3DProps> = ({ values, rolling, isDoubles, size = 'md' }) => {
-  const sizeClass = size === 'sm' ? 'w-8 h-8 sm:w-10 sm:h-10' : 'w-10 h-10 sm:w-12 sm:h-12';
+  const [displayValues, setDisplayValues] = useState<[number, number]>(values);
+
+  useEffect(() => {
+    if (!rolling) {
+      setDisplayValues(values);
+      return;
+    }
+    const interval = window.setInterval(() => {
+      setDisplayValues([
+        1 + Math.floor(Math.random() * 6),
+        1 + Math.floor(Math.random() * 6),
+      ]);
+    }, 90);
+    return () => window.clearInterval(interval);
+  }, [rolling, values]);
+
+  const sizeClass = size === 'sm' ? 'w-9 h-9 sm:w-11 sm:h-11' : 'w-11 h-11 sm:w-13 sm:h-13';
   const pipSizeClass = size === 'sm' ? 'w-1.5 h-1.5 sm:w-2 sm:h-2' : 'w-2 h-2 sm:w-2.5 sm:h-2.5';
 
   return (
-    <div className="flex items-center gap-2 sm:gap-3" style={{ perspective: '420px' }}>
+    <div className="flex items-center gap-3 sm:gap-4" style={{ perspective: '560px' }}>
       <DieFace
-        value={values[0]}
+        value={displayValues[0]}
         animClass={rolling ? 'animate-dice-a' : ''}
-        isDoubles={isDoubles && !rolling}
+        rolling={rolling}
+        isDoubles={isDoubles}
         sizeClass={sizeClass}
         pipSizeClass={pipSizeClass}
       />
       <DieFace
-        value={values[1]}
+        value={displayValues[1]}
         animClass={rolling ? 'animate-dice-b' : ''}
-        isDoubles={isDoubles && !rolling}
+        rolling={rolling}
+        isDoubles={isDoubles}
         sizeClass={sizeClass}
         pipSizeClass={pipSizeClass}
       />

@@ -234,6 +234,14 @@ export function calculateRent(
   return 0;
 }
 
+export function calculateOwnPropertyBonus(
+  tile: TileDef,
+  houses: number
+): number {
+  const base = Math.max(15, Math.round((tile.price ?? 60) * 0.1));
+  return base + houses * 10;
+}
+
 export function canBuildHouse(
   tileId: number,
   player: PlayerState,

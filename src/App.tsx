@@ -35,6 +35,7 @@ import {
 } from './types/game';
 import {
   calculateFinishScore,
+  calculateOwnPropertyBonus,
   calculatePlayerMaxLiquidation,
   calculatePlayerNetWorth,
   calculateRent,
@@ -591,7 +592,7 @@ export default function App() {
         auction: updatedAuction,
       }));
 
-      schedule(() => stepAuctionRef.current(), 320 / snap.botSpeed);
+      schedule(() => stepAuctionRef.current(), 750 / snap.botSpeed);
     },
     [commitGame, finishAuction, schedule]
   );
@@ -689,7 +690,7 @@ export default function App() {
         }
       }
 
-      schedule(() => advanceTurnRef.current(), 480 / snap.botSpeed);
+      schedule(() => advanceTurnRef.current(), 1050 / snap.botSpeed);
     },
     [commitGame, schedule]
   );
@@ -744,9 +745,9 @@ export default function App() {
 
         remaining -= 1;
         if (remaining > 0) {
-          schedule(stepOnce, speed === 2 ? 65 : 115);
+          schedule(stepOnce, speed === 2 ? 170 : 340);
         } else {
-          schedule(onArrive, speed === 2 ? 110 : 180);
+          schedule(onArrive, speed === 2 ? 260 : 520);
         }
       };
 
@@ -1022,7 +1023,7 @@ export default function App() {
               makeLog(prev.turnNumber, `${player.name} купил «${tile.name}» за ${formatMoney(price)}.`, 'money'),
             ],
           }));
-          schedule(afterAction, 320 / snap.botSpeed);
+          schedule(afterAction, 720 / snap.botSpeed);
         } else {
           addLog(`${player.name} отказался покупать «${tile.name}» — аукцион!`, 'gold');
           startAuction(tile.id);
@@ -1031,7 +1032,35 @@ export default function App() {
       return;
     }
 
-    if (prop.ownerId === playerId || prop.mortgaged) {
+    if (prop.ownerId === playerId) {
+      if (!prop.mortgaged) {
+        const bonus = calculateOwnPropertyBonus(tile, prop.houses);
+        soundEngine.playCoins();
+        commitGame((prev) => ({
+          ...prev,
+          players: prev.players.map((p) =>
+            p.id === playerId ? { ...p, money: p.money + bonus } : p
+          ),
+          logs: [
+            ...prev.logs.slice(-39),
+            makeLog(
+              prev.turnNumber,
+              `${player.name} проверил свой актив «${tile.name}» — бонус +${formatMoney(bonus)}.`,
+              'gold'
+            ),
+          ],
+        }));
+        if (!player.isBot) {
+          pushToast('Бонус обхода владений', `«${tile.name}» приносит +${formatMoney(bonus)}`, 'success');
+        }
+        schedule(afterAction, player.isBot ? 650 / snap.botSpeed : 200);
+      } else {
+        afterAction();
+      }
+      return;
+    }
+
+    if (prop.mortgaged) {
       afterAction();
       return;
     }
@@ -1068,7 +1097,7 @@ export default function App() {
         lastDice: [d1, d2],
       }));
 
-      const rollAnimMs = snap.botSpeed === 2 && player.isBot ? 260 : 480;
+      const rollAnimMs = snap.botSpeed === 2 && player.isBot ? 480 : 880;
       schedule(() => {
         setDiceRolling(false);
         const fresh = gameRef.current.players.find((p) => p.id === playerId);
@@ -1132,7 +1161,7 @@ export default function App() {
               ],
             }));
             if (fresh.isBot) {
-              schedule(() => advanceTurnRef.current(), 450 / gameRef.current.botSpeed);
+              schedule(() => advanceTurnRef.current(), 950 / gameRef.current.botSpeed);
             } else {
               commitGame((prev) => ({ ...prev, turnPhase: 'ACTION' }));
             }
@@ -1145,7 +1174,7 @@ export default function App() {
         if (nextStreak >= 3) {
           sendPlayerToJail(playerId, 'три дубля подряд');
           if (fresh.isBot) {
-            schedule(() => advanceTurnRef.current(), 480 / gameRef.current.botSpeed);
+            schedule(() => advanceTurnRef.current(), 950 / gameRef.current.botSpeed);
           } else {
             commitGame((prev) => ({ ...prev, turnPhase: 'ACTION' }));
           }
@@ -1201,7 +1230,7 @@ export default function App() {
           makeLog(prev.turnNumber, `${bot.name} погасил долг ${formatMoney(debt.amount)}.`, 'info'),
         ],
       }));
-      schedule(() => finishBotPostMove(botId), 350 / snap.botSpeed);
+      schedule(() => finishBotPostMove(botId), 750 / snap.botSpeed);
       return;
     }
 
@@ -1245,7 +1274,7 @@ export default function App() {
       }));
     }
 
-    schedule(() => handleBotDebtRef.current(botId), 260 / snap.botSpeed);
+    schedule(() => handleBotDebtRef.current(botId), 550 / snap.botSpeed);
   };
 
   // Bot turn entry
@@ -1284,7 +1313,7 @@ export default function App() {
       }
     }
 
-    schedule(() => performRoll(active.id), 450 / snap.botSpeed);
+    schedule(() => performRoll(active.id), 900 / snap.botSpeed);
   };
 
   // Advance turn
@@ -1312,7 +1341,7 @@ export default function App() {
         ],
       }));
       if (active.isBot) {
-        schedule(() => runBotTurnRef.current(), 450 / snap.botSpeed);
+        schedule(() => runBotTurnRef.current(), 950 / snap.botSpeed);
       }
       return;
     }
@@ -1331,7 +1360,7 @@ export default function App() {
     }));
 
     if (nextPlayer.isBot) {
-      schedule(() => runBotTurnRef.current(), 500 / snap.botSpeed);
+      schedule(() => runBotTurnRef.current(), 980 / snap.botSpeed);
     }
   };
 

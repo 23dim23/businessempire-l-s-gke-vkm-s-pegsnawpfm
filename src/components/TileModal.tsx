@@ -3,6 +3,7 @@ import { X, Building2, TrainFront, Zap, Droplet } from 'lucide-react';
 import { BOARD_TILES, GROUP_META, TOKEN_SKINS } from '../data/board';
 import { PlayerState, PropertyState } from '../types/game';
 import {
+  calculateOwnPropertyBonus,
   canBuildHouse,
   canMortgage,
   canSellHouse,
@@ -13,6 +14,7 @@ import {
   getUnmortgageCost,
   hasFullGroup,
 } from '../game/engine';
+import { TileIcon } from './TileIcon';
 
 interface TileModalProps {
   tileId: number;
@@ -66,25 +68,30 @@ export const TileModal: React.FC<TileModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-sm rounded-2xl bg-[#141923] border border-white/12 shadow-2xl overflow-hidden animate-modal-in"
+        className="w-full max-w-sm max-h-[88dvh] flex flex-col rounded-2xl bg-[#141923] border border-white/12 shadow-2xl overflow-hidden animate-modal-in"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header color bar */}
         <div
-          className="px-4 py-3 flex items-center justify-between gap-2"
+          className="px-4 py-3 flex items-center justify-between gap-3 shrink-0"
           style={{
             backgroundColor: groupMeta ? groupMeta.color : '#1E293B',
           }}
         >
-          <div className="min-w-0">
-            {groupMeta && (
-              <div className="text-[11px] font-medium text-white/85 leading-tight">
-                {groupMeta.name}
-              </div>
-            )}
-            <h3 className="font-display text-lg font-bold text-white truncate leading-tight">
-              {tile.name}
-            </h3>
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-black/25 text-white flex items-center justify-center shrink-0">
+              <TileIcon icon={tile.icon} className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              {groupMeta && (
+                <div className="text-[11px] font-medium text-white/85 leading-tight">
+                  {groupMeta.name}
+                </div>
+              )}
+              <h3 className="font-display text-lg font-bold text-white truncate leading-tight">
+                {tile.name}
+              </h3>
+            </div>
           </div>
           <button
             type="button"
@@ -97,10 +104,19 @@ export const TileModal: React.FC<TileModalProps> = ({
         </div>
 
         {/* Body */}
-        <div className="p-4 flex flex-col gap-3">
+        <div className="p-4 flex flex-col gap-3 overflow-y-auto slim-scroll">
+          {tile.price !== undefined && !prop?.mortgaged && (
+            <div className="rounded-lg bg-[#F5B942]/10 border border-[#F5B942]/25 px-3 py-1.5 text-[11px] text-[#FDE68A] flex items-center justify-between">
+              <span>Бонус за обход своего актива</span>
+              <span className="font-mono-num font-bold">
+                +{formatMoney(calculateOwnPropertyBonus(tile, prop?.houses ?? 0))}
+              </span>
+            </div>
+          )}
+
           {purchaseOfferMode && (
             <div className="rounded-lg bg-[#00D2FF]/10 border border-[#00D2FF]/35 px-3 py-2 text-xs text-[#7DD3FC]">
-              Свободная клетка. Купите по номиналу или отправьте на общий аукцион.
+              Свободное предприятие. Купите по номиналу или отправьте на общий аукцион.
             </div>
           )}
 
